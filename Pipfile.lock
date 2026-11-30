@@ -3375,12 +3375,12 @@
         },
         "types-setuptools": {
             "hashes": [
-                "sha256:1ec758bbeddf88d52f963fe663beabc2117b6aae73cf3d2902d7dd0df81bd76e",
-                "sha256:23e9bf876adca8df2285a68f76c355128b1e679b27cfec4854faf350cd7999e5"
+                "sha256:5c513edc18ac4e5feb11204c379e15c26b849127f569e8d5284e380986cbdcc8",
+                "sha256:b8cec8f40ad925233859f59922d6cf3df069f31530394a429604cb9521b69ea7"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==84.2.0.20261104"
+            "version": "==84.2.0.20261122"
         },
         "typing-extensions": {
             "hashes": [
