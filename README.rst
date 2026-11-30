@@ -34,7 +34,7 @@ Features
 - Automatic serialization and deserialization of API call results
 - Clean, Pythonic API for querying, adding, updating, and removing entities
 - Both synchronous and ``async``/``await`` interfaces
-- Cross-platform and compatible with Python 3.10+
+- Cross-platform and compatible with Python 3.11+
 - ``myg`` command-line tool for interactively exploring data in a terminal
 
 Installation
