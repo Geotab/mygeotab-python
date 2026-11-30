@@ -3,6 +3,15 @@
 Changes
 ~~~~~~~
 
+Unreleased
+++++++++++
+
+**Improvements**
+
+- Python: drop EOL Python 3.10 and add Python 3.15; require Python 3.11+ across ``setup.py``, ``mypy.ini``, ``pyproject.toml``, ``.python-version``, and ``README.rst``.
+- CI: update GitHub Actions Ubuntu runners to ``ubuntu-latest`` and update the ``test-offline`` matrix to Python 3.11–3.15.
+
+
 0.9.8 (2026-07-16)
 ++++++++++++++++++
 

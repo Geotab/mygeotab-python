@@ -15,12 +15,12 @@ jobs:
   # Skips tests marked `live` or `integration` (see pytest.ini addopts).
   test-offline:
     name: "Unit tests – Python ${{ matrix.python-version }}"
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     environment: test
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python ${{ matrix.python-version }}
@@ -64,7 +64,7 @@ jobs:
   # Runs on a single Python version; does not need DB credentials.
   test-live:
     name: "Live network tests – Python 3.12"
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python 3.12
@@ -84,7 +84,7 @@ jobs:
   # (max-parallel: 1) to avoid hammering the shared test account.
   test-integration:
     name: "Integration tests – Python 3.12"
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     environment: test
     strategy:
       max-parallel: 1
