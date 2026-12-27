@@ -7,10 +7,12 @@ mygeotab.api
 Public objects and methods wrapping the MyGeotab API.
 """
 
-from __future__ import unicode_literals
+from __future__ import annotations, unicode_literals
 
 import ssl
 import sys
+from collections.abc import Sequence
+from typing import Any
 from urllib.parse import urlparse
 
 import requests
@@ -32,15 +34,15 @@ class API(object):
 
     def __init__(
         self,
-        username,
-        password=None,
-        database=None,
-        session_id=None,
-        server="my.geotab.com",
-        timeout=DEFAULT_TIMEOUT,
-        proxies=None,
-        cert=None,
-    ):
+        username: str,
+        password: str | None = None,
+        database: str | None = None,
+        session_id: str | None = None,
+        server: str | None = "my.geotab.com",
+        timeout: float | None = DEFAULT_TIMEOUT,
+        proxies: dict[str, str] | None = None,
+        cert: str | tuple[str, str] | None = None,
+    ) -> None:
         """Initialize the MyGeotab API object with credentials.
 
         :param username: The username used for MyGeotab servers. Usually an email address.
@@ -74,13 +76,13 @@ class API(object):
         self._cert = cert
 
     @property
-    def _server(self):
+    def _server(self) -> str:
         if not self.credentials.server:
             self.credentials.server = "my.geotab.com"
         return self.credentials.server
 
     @property
-    def _is_verify_ssl(self):
+    def _is_verify_ssl(self) -> bool:
         """Whether or not SSL be verified.
 
         :rtype: bool
@@ -88,7 +90,7 @@ class API(object):
         """
         return not any(s in get_api_url(self._server) for s in ["127.0.0.1", "localhost"])
 
-    def call(self, method, **parameters):
+    def call(self, method: str, **parameters: Any) -> Any:
         """Makes a call to the API.
 
         :param method: The method name.
@@ -134,7 +136,7 @@ class API(object):
                     ) from exception
             raise
 
-    def multi_call(self, calls):
+    def multi_call(self, calls: Sequence[tuple[str, dict[str, Any]] | tuple[str]]) -> list[Any]:
         """Performs a multi-call to the API.
 
         :param calls: A list of call 2-tuples with method name and params
@@ -148,7 +150,7 @@ class API(object):
         formatted_calls = [dict(method=call[0], params=call[1] if len(call) > 1 else {}) for call in calls]
         return self.call("ExecuteMultiCall", calls=formatted_calls)
 
-    def get(self, type_name, **parameters):
+    def get(self, type_name: str, **parameters: Any) -> list[dict[str, Any]]:
         """Gets entities using the API. Shortcut for using call() with the 'Get' method.
 
         :param type_name: The type of entity.
@@ -169,7 +171,7 @@ class API(object):
         """
         return self.call("Get", type_name=type_name, **convert_get_parameters(parameters))
 
-    def add(self, type_name, entity):
+    def add(self, type_name: str, entity: dict[str, Any]) -> str:
         """Adds an entity using the API. Shortcut for using call() with the 'Add' method.
 
         :param type_name: The type of entity.
@@ -183,7 +185,7 @@ class API(object):
         """
         return self.call("Add", type_name=type_name, entity=entity)
 
-    def set(self, type_name, entity):
+    def set(self, type_name: str, entity: dict[str, Any]) -> Any:
         """Sets an entity using the API. Shortcut for using call() with the 'Set' method.
 
         :param type_name: The type of entity.
@@ -195,7 +197,7 @@ class API(object):
         """
         return self.call("Set", type_name=type_name, entity=entity)
 
-    def remove(self, type_name, entity):
+    def remove(self, type_name: str, entity: dict[str, Any]) -> Any:
         """Removes an entity using the API. Shortcut for using call() with the 'Remove' method.
 
         :param type_name: The type of entity.
@@ -207,7 +209,7 @@ class API(object):
         """
         return self.call("Remove", type_name=type_name, entity=entity)
 
-    def authenticate(self):
+    def authenticate(self) -> Credentials | None:  # type: ignore[return]
         """Authenticates against the API server.
 
         :raise AuthenticationException: Raises if there was an issue with authenticating or logging in.
@@ -273,7 +275,7 @@ class API(object):
             raise
 
     @staticmethod
-    def from_credentials(credentials):
+    def from_credentials(credentials: Credentials) -> API:
         """Returns a new API object from an existing Credentials object.
 
         :param credentials: The existing saved credentials.
@@ -293,7 +295,14 @@ class API(object):
 class Credentials(object):
     """The MyGeotab Credentials object."""
 
-    def __init__(self, username, session_id, database, server, password=None):
+    def __init__(
+        self,
+        username: str,
+        session_id: str | None,
+        database: str | None,
+        server: str | None,
+        password: str | None = None,
+    ) -> None:
         """Initialize the Credentials object.
 
         :param username: The username used for MyGeotab servers. Usually an email address.
@@ -313,13 +322,13 @@ class Credentials(object):
         self.server = server
         self.password = password
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "{0} @ {1}/{2}".format(self.username, self.server, self.database)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "Credentials(username={username}, database={database})".format(username=self.username, database=self.database)
 
-    def get_param(self):
+    def get_param(self) -> dict[str, str | None]:
         """A simple representation of the credentials object for passing into the API.authenticate() server call.
 
         :return: The simple credentials object for use by API.authenticate().
@@ -331,7 +340,9 @@ class Credentials(object):
 class GeotabHTTPAdapter(HTTPAdapter):
     """HTTP adapter to enforce use of TLS for HTTPS."""
 
-    def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
+    def init_poolmanager(
+        self, connections: int, maxsize: int, block: bool = False, **pool_kwargs: Any
+    ) -> None:
         ssl_context = create_urllib3_context(ssl_version=ssl.PROTOCOL_TLS_CLIENT)
         ssl_context.load_default_certs()
         if hasattr(ssl, "OP_ENABLE_MIDDLEBOX_COMPAT"):
@@ -341,7 +352,15 @@ class GeotabHTTPAdapter(HTTPAdapter):
         )
 
 
-def _query(server, method, parameters, timeout=DEFAULT_TIMEOUT, verify_ssl=True, proxies=None, cert=None):
+def _query(
+    server: str,
+    method: str,
+    parameters: dict[str, Any] | None,
+    timeout: float | None = DEFAULT_TIMEOUT,
+    verify_ssl: bool = True,
+    proxies: dict[str, str] | None = None,
+    cert: str | tuple[str, str] | None = None,
+) -> Any:
     """Formats and performs the query against the API.
 
     :param server: The MyGeotab server.
@@ -389,7 +408,7 @@ def _query(server, method, parameters, timeout=DEFAULT_TIMEOUT, verify_ssl=True,
     return _process(json_deserialize(response.text))
 
 
-def _process(data):
+def _process(data: Any) -> Any:
     """Processes the returned JSON from the server.
 
     :param data: The JSON data in dict form.
@@ -404,7 +423,14 @@ def _process(data):
     return data
 
 
-def server_call(method, server, timeout=DEFAULT_TIMEOUT, verify_ssl=True, proxies=None, **parameters):
+def server_call(
+    method: str,
+    server: str,
+    timeout: float | None = DEFAULT_TIMEOUT,
+    verify_ssl: bool = True,
+    proxies: dict[str, str] | None = None,
+    **parameters: Any,
+) -> Any:
     """Makes a call to an un-authenticated method on a server
 
     :param method: The method name.
@@ -430,7 +456,7 @@ def server_call(method, server, timeout=DEFAULT_TIMEOUT, verify_ssl=True, proxie
     return _query(server, method, parameters, timeout=timeout, verify_ssl=verify_ssl, proxies=proxies)
 
 
-def get_api_url(server):
+def get_api_url(server: str) -> str:
     """Formats the server URL properly in order to query the API.
 
     :return: A valid MyGeotab API request URL.
@@ -444,7 +470,7 @@ def get_api_url(server):
     return "https://" + base_url + "/apiv1"
 
 
-def get_headers():
+def get_headers() -> dict[str, str]:
     """Gets the request headers.
 
     :return: The user agent

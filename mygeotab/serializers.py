@@ -7,8 +7,11 @@ mygeotab.serializers
 JSON serialization and deserialization helper objects for the MyGeotab API.
 """
 
+from __future__ import annotations
+
 import json
 import re
+from typing import Any
 
 import arrow
 
@@ -27,19 +30,19 @@ except ImportError:
 DATETIME_REGEX = re.compile(r"^\d{4}\-\d{2}\-\d{2}")
 
 
-def json_serialize(obj):
+def json_serialize(obj: Any) -> str:
     if use_rapidjson:
-        return rapidjson.dumps(obj, default=object_serializer)
+        return rapidjson.dumps(obj, default=object_serializer)  # type: ignore[no-any-return]
     return json.dumps(obj, default=object_serializer, separators=(",", ":"))
 
 
-def json_deserialize(json_str):
+def json_deserialize(json_str: str) -> Any:
     if use_rapidjson:
         return rapidjson.loads(json_str, datetime_mode=DATETIME_MODE)
     return json.loads(json_str, object_hook=object_deserializer)
 
 
-def object_serializer(obj):
+def object_serializer(obj: Any) -> Any:
     """Helper to serialize a field into a compatible MyGeotab object.
 
     :param obj: The object.
@@ -48,10 +51,10 @@ def object_serializer(obj):
         return dates.format_iso_datetime(obj)
     else:
         # Let the base class default method raise the TypeError
-        return json.JSONEncoder.default(obj)
+        return json.JSONEncoder.default(obj)  # type: ignore[call-arg]
 
 
-def object_deserializer(obj):
+def object_deserializer(obj: dict[str, Any]) -> dict[str, Any]:
     """Helper to deserialize a raw result dict into a proper dict.
 
     :param obj: The dict.

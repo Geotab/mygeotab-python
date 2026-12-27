@@ -7,11 +7,14 @@ mygeotab.cli
 Console utilities for working with the MyGeotab API.
 """
 
+from __future__ import annotations
+
 import configparser
 import os
 import os.path
 import stat
 import sys
+from typing import Any
 
 import click
 
@@ -25,12 +28,12 @@ from .exceptions import AuthenticationException
 class Session(object):
     """The console session object."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the console session object."""
-        self.credentials = None
+        self.credentials: Credentials | None = None
 
     @staticmethod
-    def _get_config_file():
+    def _get_config_file() -> str:
         config_path = click.get_app_dir(__title__)
         if not os.path.exists(config_path):
             os.makedirs(config_path)
@@ -40,21 +43,21 @@ class Session(object):
         return os.path.join(config_path, "config.ini")
 
     @staticmethod
-    def _section_name(database):
+    def _section_name(database: str | None) -> str:
         return "session:{0}".format(database)
 
     @staticmethod
-    def session_names(config):
+    def session_names(config: configparser.ConfigParser | None) -> list[str]:
         if not config:
             return []
-        names = []
+        names: list[str] = []
         section_names = config.sections()
         for name in section_names:
             if ":" in name:
                 names.append(name.split(":")[-1])
         return names
 
-    def save(self):
+    def save(self) -> None:
         if not self.credentials:
             return
         config = configparser.ConfigParser()
@@ -75,7 +78,7 @@ class Session(object):
         # Restrict the session file so only the owner can read/write it.
         os.chmod(config_file, stat.S_IRUSR | stat.S_IWUSR)  # 0600
 
-    def load(self, name=None):
+    def load(self, name: str | None = None) -> None:
         config = configparser.ConfigParser()
         config.read(self._get_config_file())
         try:
@@ -97,17 +100,23 @@ class Session(object):
         except configparser.NoOptionError:
             self.credentials = None
 
-    def get_sessions(self):
+    def get_sessions(self) -> list[str]:
         config = configparser.ConfigParser()
         config.read(self._get_config_file())
         return self.session_names(config)
 
-    def get_api(self):
+    def get_api(self) -> API | None:
         if self.credentials:
             return API.from_credentials(self.credentials)
         return None
 
-    def login(self, username, password=None, database=None, server=None):
+    def login(
+        self,
+        username: str,
+        password: str | None = None,
+        database: str | None = None,
+        server: str | None = None,
+    ) -> None:
         if server:
             api = API(username=username, password=password, database=database, server=server)
         else:
@@ -115,7 +124,7 @@ class Session(object):
         self.credentials = api.authenticate()
         self.save()
 
-    def logout(self):
+    def logout(self) -> None:
         if self.credentials:
             database = self.credentials.database
             section_name = self._section_name(database)
@@ -129,7 +138,13 @@ class Session(object):
         self.credentials = None
 
 
-def login(session, user, password, database=None, server=None):
+def login(
+    session: Session,
+    user: str | None,
+    password: str | None,
+    database: str | None = None,
+    server: str | None = None,
+) -> API | None:
     """Logs into a MyGeotab server and stores the returned credentials.
 
     :param session: The current Session object.
@@ -155,7 +170,7 @@ def login(session, user, password, database=None, server=None):
         sys.exit(0)
 
 
-def list_active_sessions(session):
+def list_active_sessions(session: Session) -> None:
     active_sessions = session.get_sessions()
     if not active_sessions:
         click.echo("(No active sessions)")
@@ -167,7 +182,7 @@ def list_active_sessions(session):
 @click.group(invoke_without_command=True, help="Lists and manages active session credentials")
 @click.option("--list", "-l", is_flag=True, help="Display active sessions")
 @click.pass_obj
-def sessions(session, list):
+def sessions(session: Session, list: bool) -> None:
     """Shows the current logged in sessions.
 
     :param session: The current Session object.
@@ -184,7 +199,7 @@ def sessions(session, list):
 @click.command(help="Log out from a MyGeotab server")
 @click.argument("database", nargs=1, required=True)
 @click.pass_obj
-def remove(session, database):
+def remove(session: Session, database: str) -> None:
     """Removes a session from the saved credentials.
 
     :param session: The current Session object.
@@ -201,7 +216,13 @@ def remove(session, database):
 @click.option("--password", "-p")
 @click.option("--server", default=None, help="The server (ie. my4.geotab.com)")
 @click.pass_obj
-def console(session, database=None, user=None, password=None, server=None):
+def console(
+    session: Session,
+    database: str | None = None,
+    user: str | None = None,
+    password: str | None = None,
+    server: str | None = None,
+) -> None:
     """An interactive Python API console for MyGeotab
 
     If either IPython or ptpython are installed, it will launch an interactive console using those libraries instead of
@@ -224,7 +245,7 @@ def console(session, database=None, user=None, password=None, server=None):
     try:
         from ptpython.repl import embed
 
-        def configure(repl):
+        def configure(repl: Any) -> None:
             repl.prompt_style = "ipython"
 
         embed(
@@ -247,7 +268,7 @@ def console(session, database=None, user=None, password=None, server=None):
 @click.group()
 @click.version_option()
 @click.pass_context
-def main(ctx):
+def main(ctx: click.Context) -> None:
     """MyGeotab Python SDK command line tools.
 
     You probably want to use the `console` command.
@@ -264,7 +285,13 @@ def main(ctx):
         pass
 
 
-def _populate_locals(database, password, server, session, user):
+def _populate_locals(
+    database: str | None,
+    password: str | None,
+    server: str | None,
+    session: Session,
+    user: str | None,
+) -> dict[str, Any]:
     if not session.credentials:
         login(session, user, password, database, server)
     session.load(database)
@@ -273,7 +300,7 @@ def _populate_locals(database, password, server, session, user):
         # This DB hasn't been logged into before
         api = login(session, user, password, database, server)
     try:
-        api.get("User", name=session.credentials.username)
+        api.get("User", name=session.credentials.username)  # type: ignore[union-attr]
     except AuthenticationException:
         # Credentials expired, try logging in again
         click.echo("Your session has expired. Please login again.")

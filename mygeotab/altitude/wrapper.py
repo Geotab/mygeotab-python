@@ -1,6 +1,11 @@
+from __future__ import annotations
+
 import sys
 import time
 import logging
+from collections.abc import Iterator
+from typing import Any
+
 from .daas_definition import DaasGetQueryResult, DaasGetJobStatusResult, NOT_FULL_API_CALL_EXCEPTION
 from ..api import API, DEFAULT_TIMEOUT
 
@@ -10,15 +15,15 @@ ALTITUDE_PROXY_SERVER = "https://altitudeapis.geotab.com/api/v1"
 class AltitudeAPI(API):
     def __init__(
         self,
-        username,
-        password=None,
-        database=None,
-        session_id=None,
-        server=ALTITUDE_PROXY_SERVER,
-        timeout=DEFAULT_TIMEOUT,
-        proxies=None,
-        cert=None,
-    ):
+        username: str,
+        password: str | None = None,
+        database: str | None = None,
+        session_id: str | None = None,
+        server: str | None = ALTITUDE_PROXY_SERVER,
+        timeout: float | None = DEFAULT_TIMEOUT,
+        proxies: dict[str, str] | None = None,
+        cert: str | tuple[str, str] | None = None,
+    ) -> None:
         """
         A wrapper around mygeotab API for altitude users.
 
@@ -60,21 +65,20 @@ class AltitudeAPI(API):
             datefmt="%Y-%m-%d %H:%M:%S",
         )
 
-    def _call_api(self, service_name: str, function_name: str, function_parameters: dict) -> dict:
-        results = self.call(
+    def _call_api(self, service_name: str, function_name: str, function_parameters: dict[str, Any]) -> dict[str, Any]:
+        results: dict[str, Any] = self.call(
             method="GetAltitudeData",
             serviceName=service_name,
             functionName=function_name,
             functionParameters=function_parameters,
         )
         return results
-    
-    def _extract_errors(self, resp: dict) -> list:
+
+    def _extract_errors(self, resp: dict[str, Any]) -> list[Any]:
         """Extracts errors from myG and daas wrappers."""
         return resp.get("errors", []) or resp.get("apiResult", {}).get("errors", [])
 
-
-    def call_api(self, function_name: str, params: dict) -> dict:
+    def call_api(self, function_name: str, params: dict[str, Any]) -> dict[str, Any]:  # type: ignore[return]
         """
         Supports getJobStatus calls, and getQueryResults calls. Retries in case of errors like connection rest.
         """
@@ -147,11 +151,11 @@ class AltitudeAPI(API):
                 raise e
         return daas_status.job
 
-    def fetch_data(self, params: dict) -> dict:
+    def fetch_data(self, params: dict[str, Any]) -> Iterator[dict[str, Any] | None]:
         """
         fetch data for the given params. jobId needs to be included in params.
         """
-        index = 1
+        index: int | None = 1
 
         daas_status = self.check_job_status(params)
         if daas_status.errors and len(daas_status.errors) > 0 or (not daas_status.has_finished()):
@@ -173,25 +177,25 @@ class AltitudeAPI(API):
                 index += 1
                 if not page_token:
                     index = None
-                    yield
+                    yield  # type: ignore[misc]
             except Exception as e:
                 logging.error(f"Exception: {e}")
                 logging.error(f"error: error while fetching data, results: {results}")
                 index = None
                 raise e
 
-    def get_data(self, params: dict) -> list:
+    def get_data(self, params: dict[str, Any]) -> list[Any]:
         """
         uses and iterates through fetch_data for the given params, and returns the combined data. jobId needs to be included in params.
         """
-        data = []
+        data: list[Any] = []
         results_iterator = self.fetch_data(params)
         for data_page in results_iterator:
             try:
                 if type(data_page) == str:
                     raise Exception("recieved error:", data_page)
                 page = [] if data_page is None else data_page["data"][0]
-                errors: list = None if data_page == None else data_page.get("errors", None)
+                errors: list[Any] | None = None if data_page == None else data_page.get("errors", None)
                 if errors and len(errors) > 0:
                     logging.error(f"got error when getting data: {errors[0]}")
                     raise errors[0]

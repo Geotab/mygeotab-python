@@ -7,13 +7,17 @@ mygeotab.api_async
 Async/Await-able public objects and methods wrapping the MyGeotab API.
 """
 
+from __future__ import annotations
+
 import asyncio
 import ssl
+from collections.abc import Sequence
 from concurrent.futures import TimeoutError
+from typing import Any
 
 import aiohttp
 
-from .api import API as SyncAPI, DEFAULT_TIMEOUT, _process, get_api_url, get_headers
+from .api import API as SyncAPI, Credentials, DEFAULT_TIMEOUT, _process, get_api_url, get_headers
 from .exceptions import AuthenticationException, MyGeotabException, TimeoutException
 from .parameters import camelcaseify_parameters, convert_get_parameters
 from .serializers import json_deserialize, json_serialize
@@ -24,15 +28,15 @@ class API(SyncAPI):
 
     def __init__(
         self,
-        username,
-        password=None,
-        database=None,
-        session_id=None,
-        server="my.geotab.com",
-        timeout=DEFAULT_TIMEOUT,
-        proxies=None,
-        cert=None,
-    ):
+        username: str,
+        password: str | None = None,
+        database: str | None = None,
+        session_id: str | None = None,
+        server: str | None = "my.geotab.com",
+        timeout: float | None = DEFAULT_TIMEOUT,
+        proxies: dict[str, str] | None = None,
+        cert: str | tuple[str, str] | None = None,
+    ) -> None:
         """
         Initialize the asynchronous MyGeotab API object with credentials.
 
@@ -48,7 +52,7 @@ class API(SyncAPI):
         """
         super().__init__(username, password, database, session_id, server, timeout, proxies=proxies, cert=cert)
 
-    async def call_async(self, method, **parameters):
+    async def call_async(self, method: str, **parameters: Any) -> Any:
         """Makes an async call to the API.
 
         :param method: The method name.
@@ -84,7 +88,7 @@ class API(SyncAPI):
                     ) from exception
             raise
 
-    async def multi_call_async(self, calls):
+    async def multi_call_async(self, calls: Sequence[tuple[str, dict[str, Any]] | tuple[str]]) -> list[Any]:
         """Performs an async multi-call to the API
 
         :param calls: A list of call 2-tuples with method name and params (for example, ('Get', dict(typeName='Trip')) )
@@ -95,7 +99,7 @@ class API(SyncAPI):
         formatted_calls = [dict(method=call[0], params=call[1] if len(call) > 1 else {}) for call in calls]
         return await self.call_async("ExecuteMultiCall", calls=formatted_calls)
 
-    async def get_async(self, type_name, **parameters):
+    async def get_async(self, type_name: str, **parameters: Any) -> list[dict[str, Any]]:
         """Gets entities asynchronously using the API. Shortcut for using async_call() with the 'Get' method.
 
         :param type_name: The type of entity.
@@ -106,7 +110,7 @@ class API(SyncAPI):
         """
         return await self.call_async("Get", type_name=type_name, **convert_get_parameters(parameters))
 
-    async def add_async(self, type_name, entity):
+    async def add_async(self, type_name: str, entity: dict[str, Any]) -> str:
         """
         Adds an entity asynchronously using the API. Shortcut for using async_call() with the 'Add' method.
 
@@ -118,7 +122,7 @@ class API(SyncAPI):
         """
         return await self.call_async("Add", type_name=type_name, entity=entity)
 
-    async def set_async(self, type_name, entity):
+    async def set_async(self, type_name: str, entity: dict[str, Any]) -> Any:
         """Sets an entity asynchronously using the API. Shortcut for using async_call() with the 'Set' method.
 
         :param type_name: The type of entity
@@ -127,7 +131,7 @@ class API(SyncAPI):
         """
         return await self.call_async("Set", type_name=type_name, entity=entity)
 
-    async def remove_async(self, type_name, entity):
+    async def remove_async(self, type_name: str, entity: dict[str, Any]) -> Any:
         """Removes an entity asynchronously using the API. Shortcut for using async_call() with the 'Remove' method.
 
         :param type_name: The type of entity.
@@ -138,7 +142,7 @@ class API(SyncAPI):
         return await self.call_async("Remove", type_name=type_name, entity=entity)
 
     @staticmethod
-    def from_credentials(credentials):
+    def from_credentials(credentials: Credentials) -> API:
         """Returns a new async API object from an existing Credentials object.
 
         :param credentials: The existing saved credentials.
@@ -153,7 +157,13 @@ class API(SyncAPI):
         )
 
 
-async def server_call_async(method, server, timeout=DEFAULT_TIMEOUT, verify_ssl=True, **parameters):
+async def server_call_async(
+    method: str,
+    server: str,
+    timeout: float | None = DEFAULT_TIMEOUT,
+    verify_ssl: bool = True,
+    **parameters: Any,
+) -> Any:
     """Makes an asynchronous call to an un-authenticated method on a server.
 
     :param method: The method name.
@@ -173,7 +183,14 @@ async def server_call_async(method, server, timeout=DEFAULT_TIMEOUT, verify_ssl=
     return await _query(server, method, parameters, timeout=timeout, verify_ssl=verify_ssl)
 
 
-async def _query(server, method, parameters, timeout=DEFAULT_TIMEOUT, verify_ssl=True, cert=None):
+async def _query(
+    server: str,
+    method: str,
+    parameters: dict[str, Any] | None,
+    timeout: float | None = DEFAULT_TIMEOUT,
+    verify_ssl: bool = True,
+    cert: str | tuple[str, str] | None = None,
+) -> Any:
     """Formats and performs the asynchronous query against the API
 
     :param server: The server to query.
@@ -191,7 +208,7 @@ async def _query(server, method, parameters, timeout=DEFAULT_TIMEOUT, verify_ssl
     params = dict(id=-1, method=method, params=parameters)
     headers = get_headers()
 
-    ssl_context = False
+    ssl_context: ssl.SSLContext | bool = False
     if verify_ssl or cert:
         ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ssl_context.load_default_certs()
@@ -199,16 +216,20 @@ async def _query(server, method, parameters, timeout=DEFAULT_TIMEOUT, verify_ssl
             ssl_context.options |= ssl.OP_ENABLE_MIDDLEBOX_COMPAT
     if cert:
         if isinstance(cert, str):
-            ssl_context.load_cert_chain(cert)
+            ssl_context.load_cert_chain(cert)  # type: ignore[union-attr]
         elif isinstance(cert, tuple):
             cer, key = cert
-            ssl_context.load_cert_chain(cer, key)
+            ssl_context.load_cert_chain(cer, key)  # type: ignore[union-attr]
 
     conn = aiohttp.TCPConnector(ssl=ssl_context)
     try:
         async with aiohttp.ClientSession(connector=conn) as session:
             response = await session.post(
-                api_endpoint, data=json_serialize(params), headers=headers, timeout=timeout, allow_redirects=True
+                api_endpoint,
+                data=json_serialize(params),
+                headers=headers,
+                timeout=timeout,  # type: ignore[arg-type]
+                allow_redirects=True,
             )
             response.raise_for_status()
             content_type = response.headers.get("Content-Type")

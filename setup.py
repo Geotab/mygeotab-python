@@ -42,7 +42,7 @@ setup(
     test_suite="tests",
     include_package_data=True,
     packages=packages,
-    package_data={"": ["LICENSE"]},
+    package_data={"": ["LICENSE"], "mygeotab": ["py.typed"]},
     license="Apache 2.0",
     install_requires=[
         "requests",

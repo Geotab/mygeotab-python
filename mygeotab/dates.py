@@ -7,7 +7,10 @@ mygeotab.dates
 Date helper objects for timezone shifting and date formatting for the MyGeotab API.
 """
 
-from datetime import datetime
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
 
 import arrow
 import pytz
@@ -16,7 +19,7 @@ MIN_DATE = pytz.utc.localize(datetime(1, 1, 1))
 MAX_DATE = pytz.utc.localize(datetime(9999, 12, 31, 23, 59, 59, 999999))
 
 
-def format_iso_datetime(datetime_obj):
+def format_iso_datetime(datetime_obj: datetime | date) -> str:
     """Formats the given datetime as a UTC-zoned ISO 8601 date string.
 
     :param datetime_obj: The datetime or date object.
@@ -34,7 +37,7 @@ def format_iso_datetime(datetime_obj):
     return arrow.get(datetime_obj).format("YYYY-MM-DDTHH:mm:ss.SSS") + "Z"
 
 
-def localize_datetime(datetime_obj, tz=pytz.utc):
+def localize_datetime(datetime_obj: datetime, tz: Any = pytz.utc) -> datetime:
     """Converts a naive or UTC-localized date into the provided timezone.
 
     :param datetime_obj: The datetime object.
