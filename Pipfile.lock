@@ -3355,12 +3355,12 @@
         },
         "types-pytz": {
             "hashes": [
-                "sha256:49d7444d98ea031e769b7dbe27475c137e60800c8f8536d869fe9c8ee1249db8",
-                "sha256:618f17f560cb85ddecde6a3e28c36ae9c860a8cc7f6e2b2b1007f659e3cfa8cf"
+                "sha256:2b68afe1108721cd81028940dd5df7899f3a00f8dfd74014abac08248e23c940",
+                "sha256:63c6ae3eb5231fdad5864c241a62fd7925c9d99fdaf44d95a0a7820efe413425"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==2026.6.0.20261202"
+            "version": "==2026.6.0.20261223"
         },
         "types-requests": {
             "hashes": [
