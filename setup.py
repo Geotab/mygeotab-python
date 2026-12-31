@@ -50,7 +50,7 @@ setup(
         "click",
         "pytz",
         "arrow",
-        "aiohttp[speedups]>=3.13.5,<4",
+        "aiohttp[speedups]>=3.14.4,<4",
         "python-rapidjson",
     ],
     setup_requires=["wheel"],
