@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 
+from __future__ import annotations
+
 from collections import UserList
+from collections.abc import Iterable
+from typing import Any, SupportsIndex, overload
+
 from mygeotab import api
 
 
@@ -9,7 +14,7 @@ class API(api.API):
     retrieving results with `get()`.
     """
 
-    def get(self, type_name, **parameters):
+    def get(self, type_name: str, **parameters: Any) -> EntityList:  # type: ignore[override]
         """Gets entities using the API. Shortcut for using call() with the 'Get' method. This returns an EntityList
         with added convience methods.
 
@@ -24,10 +29,10 @@ class API(api.API):
         return EntityList(super().get(type_name, **parameters), type_name=type_name)
 
 
-class EntityList(UserList):
+class EntityList(UserList[dict[str, Any]]):
     """The customized result list"""
 
-    def __init__(self, data, type_name):
+    def __init__(self, data: Iterable[dict[str, Any]], type_name: str) -> None:
         """Gets entities using the API. Shortcut for using call() with the 'Get' method.
 
         :param data: The list of result data.
@@ -38,7 +43,7 @@ class EntityList(UserList):
         super(EntityList, self).__init__(data)
         self.type_name = type_name
 
-    def _repr_pretty_(self, p, cycle):
+    def _repr_pretty_(self, p: Any, cycle: bool) -> None:
         """The pretty printer for IPython"""
         if cycle:
             p.text("{}(...)".format(self.type_name))
@@ -50,44 +55,50 @@ class EntityList(UserList):
                         p.breakable()
                     p.pretty(item)
 
-    def __getitem__(self, i):
+    @overload
+    def __getitem__(self, i: SupportsIndex) -> dict[str, Any]: ...
+
+    @overload
+    def __getitem__(self, i: slice) -> EntityList: ...
+
+    def __getitem__(self, i: SupportsIndex | slice) -> dict[str, Any] | EntityList:
         if isinstance(i, slice):
             return self.__class__(self.data[i], self.type_name)
         else:
             return self.data[i]
 
-    def __getslice__(self, i, j):
+    def __getslice__(self, i: int, j: int) -> EntityList:
         i = max(i, 0)
         j = max(j, 0)
         return self.__class__(self.data[i:j], self.type_name)
 
-    def __add__(self, other):
+    def __add__(self, other: Iterable[dict[str, Any]]) -> EntityList:
         if isinstance(other, UserList):
             return self.__class__(self.data + other.data, self.type_name)
         elif isinstance(other, type(self.data)):
             return self.__class__(self.data + other, self.type_name)
         return self.__class__(self.data + list(other), self.type_name)
 
-    def __radd__(self, other):
+    def __radd__(self, other: Iterable[dict[str, Any]]) -> EntityList:
         if isinstance(other, UserList):
             return self.__class__(other.data + self.data, self.type_name)
         elif isinstance(other, type(self.data)):
             return self.__class__(other + self.data, self.type_name)
         return self.__class__(list(other) + self.data, self.type_name)
 
-    def __mul__(self, n):
+    def __mul__(self, n: SupportsIndex) -> EntityList:
         return self.__class__(self.data * n, self.type_name)
 
     __rmul__ = __mul__
 
-    def __copy__(self):
-        inst = self.__class__.__new__(self.__class__, self.type_name)
+    def __copy__(self) -> EntityList:
+        inst = self.__class__.__new__(self.__class__, self.type_name)  # type: ignore[call-arg]
         inst.__dict__.update(self.__dict__)
         # Create a copy and avoid triggering descriptors
         inst.__dict__["data"] = self.__dict__["data"][:]
         return inst
 
-    def sort_by(self, key, reverse=False):
+    def sort_by(self, key: str, reverse: bool = False) -> EntityList:
         """Returns an EntityList, sorted by a provided key.
 
         :param key: The key to sort the data with.
@@ -97,7 +108,7 @@ class EntityList(UserList):
         :rtype: EntityList
         """
 
-        def sort_by_key(entity):
+        def sort_by_key(entity: dict[str, Any]) -> Any:
             prop = entity[key]
             if isinstance(prop, str):
                 return prop.lower()
@@ -106,7 +117,7 @@ class EntityList(UserList):
         return self.__class__(sorted(self.data, key=sort_by_key, reverse=reverse), type_name=self.type_name)
 
     @property
-    def first(self):
+    def first(self) -> dict[str, Any] | None:
         """Gets the first entity in the list, if it exists.
 
         :rtype: dict
@@ -114,7 +125,7 @@ class EntityList(UserList):
         return self.data[0] if self.data else None
 
     @property
-    def last(self):
+    def last(self) -> dict[str, Any] | None:
         """Gets the last entity in the list, if it exists.
 
         :rtype: dict
@@ -122,7 +133,7 @@ class EntityList(UserList):
         return self.data[-1] if self.data else None
 
     @property
-    def entity(self):
+    def entity(self) -> dict[str, Any] | None:
         """Like `first`, but first asserts that there is only one entity in the results list.
 
         :rtype: dict
@@ -131,7 +142,7 @@ class EntityList(UserList):
         assert data_length == 1, "Expecting one entity, but {} entities were returned".format(data_length)
         return self.first
 
-    def to_dataframe(self, normalize=False):
+    def to_dataframe(self, normalize: bool = False) -> Any:
         """Transforms the data into a pandas DataFrame
 
         :param normalize: Whether or not to normalize any nested objects in the results into distinct columns.

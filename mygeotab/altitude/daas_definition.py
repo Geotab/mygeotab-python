@@ -88,7 +88,7 @@ class DaasGetJobStatusResult(DaasResult):
             self.state = "FAILED"
 
 
-    def has_finished(self):
+    def has_finished(self) -> bool:
         if self.state == "DONE":
             return True
         elif self.state != "FAILED":
